@@ -6,7 +6,7 @@ from scipy.constants import milli
 from shapely import LineString, Polygon, box, get_parts, union_all
 from shapely.affinity import translate
 
-from tools.board import Board, axes, field
+from surfboard.board import Board, axes, field
 
 
 def polygon(lines):

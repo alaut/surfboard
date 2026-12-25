@@ -3,7 +3,7 @@ import numpy as np
 from scipy.constants import inch, milli
 
 from designs.shorty import bed, board, fab, pitch
-from tools.cut import dxf, frame, profile, section, span, split, tile
+from surfboard.cut import dxf, frame, profile, section, span, split, tile
 
 
 def test_cross_lap(board=board, pitch=pitch, fab=fab):

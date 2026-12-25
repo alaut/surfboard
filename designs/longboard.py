@@ -1,9 +1,9 @@
 import numpy as np
 from scipy.constants import foot, inch, milli
 
-from tools.board import Board
-from tools.cut import dxf, frame, profile, section, split, tile
-from tools.view import export, preview, show
+from surfboard.board import Board
+from surfboard.cut import dxf, frame, profile, section, split, tile
+from surfboard.view import export, preview, show
 
 board = Board(
     length=8 * foot,

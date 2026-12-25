@@ -2,8 +2,8 @@ import numpy as np
 import pyvista as pv
 
 from designs.longboard import board as longboard
-from tools.board import Board, axes, field
-from tools.cut import profile, section, span
+from surfboard.board import Board, axes, field
+from surfboard.cut import profile, section, span
 
 
 def test_dimensions(board=longboard):

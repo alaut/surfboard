@@ -3,7 +3,7 @@ import pyvista as pv
 from scipy.constants import foot, inch
 from shapely import get_parts
 
-from tools.board import Board, axes, field
+from surfboard.board import Board, axes, field
 
 RANGES = dict(
     length=(5 * foot, 10 * foot),

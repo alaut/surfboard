@@ -1,8 +1,8 @@
 import numpy as np
 import pyvista as pv
 
-from tools import stl
-from tools.board import Board, axes, field
+from surfboard import stl
+from surfboard.board import Board, axes, field
 
 
 def test_ellipse(board=Board()):
