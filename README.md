@@ -68,13 +68,21 @@ z_j = \tau - \frac{L}{2} + \left(j + \tfrac{1}{2}\right) t, \qquad z_j < \frac{L
 \tag{8}
 $$
 
-contourpy traces the sections of (7) at $z_j$; marching cubes [5] on a grid of spacing $h$ gives the STL. The frame cuts ribs at a fixed pitch and a stringer at $x = 0$, joins them by cross laps [7], splits the stringer with dovetail keys [8] and nests all parts by next-fit decreasing height [6].
+PyTorch [14] evaluates the level functions on CPU or CUDA. Each term of (7) enters scaled by its gradient, from automatic differentiation, to a first-order distance [13]:
+
+$$
+\hat F = \frac{F}{\lVert \nabla F \rVert}.
+\tag{9}
+$$
+
+The scaling (9) leaves each zero set unchanged and makes the minimum and maximum in (7) combine magnitudes of one scale, which removes the bias of linear interpolation at the cavity wall. contourpy traces the sections of (7) at $z_j$; marching cubes [5] on a grid of spacing $h$ gives the STL. The frame cuts ribs at a fixed pitch and a stringer at $x = 0$, joins them by cross laps [7], splits the stringer with dovetail keys [8] and nests all parts by next-fit decreasing height [6].
 
 ## Install
 
-Python 3.12 or later:
+Python 3.12 or later. PyTorch first; CUDA 12.6 wheels run on Pascal GPUs (sm_61), the CPU wheels from `https://download.pytorch.org/whl/cpu` run without a GPU:
 
 ```
+pip install "torch>=2.7,<2.15" --index-url https://download.pytorch.org/whl/cu126
 pip install -e .              # ".[html]" adds the vtk.js page export
 pip install -e . --group dev  # pytest and ruff, pip 25.1 or later
 ```
@@ -84,6 +92,7 @@ pip install -e . --group dev  # pytest and ruff, pip 25.1 or later
 ```
 python -m surfboard shorty                      # slider preview, frame view, frame sheets
 python -m surfboard shorty --headless --slices  # no windows; adds slices and STL
+python -m surfboard shorty --device cpu         # default: CUDA when present
 python -m surfboard --help
 ```
 
@@ -137,3 +146,5 @@ CI runs `ruff check`, `ruff format --check` and `pytest -m "not slow and not gpu
 10. I. Thomas, "ContourPy." [Online]. Available: https://contourpy.readthedocs.io
 11. J. D. Foley, A. van Dam, S. K. Feiner, and J. F. Hughes, *Computer Graphics: Principles and Practice*, 2nd ed. Reading, MA, USA: Addison-Wesley, 1990.
 12. S. Gillies *et al.*, "Shapely." [Online]. Available: https://shapely.readthedocs.io
+13. G. Taubin, "Distance approximations for rasterizing implicit curves," *ACM Trans. Graph.*, vol. 13, no. 1, pp. 3-42, 1994.
+14. A. Paszke *et al.*, "PyTorch: An imperative style, high-performance deep learning library," in *Proc. Adv. Neural Inf. Process. Syst.*, vol. 32, 2019, pp. 8024-8035.

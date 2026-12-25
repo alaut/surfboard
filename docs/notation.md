@@ -16,9 +16,10 @@ Coordinates: $x$ across the board, $y$ up, $z$ toward the nose, origin at the ce
 | $\delta$ | `Board.center_cut` | $x$ shift that forms a pointed nose | m |
 | $\tau$ | `Board.tail_cut` | length removed from the tail | m |
 | $a, b, c$ | `level` | semi-axes after the center-cut stretch, (3) | m |
-| $F$ | `level`, array `F` | level function, negative inside | 1 |
+| $F$ | `level` | level function, negative inside | 1 |
 | $F_i$ | `inner` | level function of the cavity, (4) | 1 |
-| $F_s$ | `composite` | level function of the built board, (7) | 1 |
+| $\hat F$ | `distance`, array `F` | level function scaled to approximate distance, (9) | m |
+| $F_s$ | `composite` | level function of the built board from scaled terms, (7) | m |
 | $G$ | `structure` | level function of the interior structure, negative in material | m or 1 |
 | $w$ | `Infill.wall` | shell thickness | m |
 | $x_k$ | `Infill.spines` | spine positions | m |

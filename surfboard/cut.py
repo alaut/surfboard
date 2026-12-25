@@ -4,6 +4,7 @@ from functools import reduce
 import ezdxf
 import numpy as np
 import pyvista as pv
+import torch
 from contourpy import contour_generator
 from ezdxf.document import Drawing
 from numpy.typing import NDArray
@@ -12,7 +13,7 @@ from shapely import LineString, Polygon, box, get_parts
 from shapely.affinity import translate
 from shapely.geometry.base import BaseGeometry
 
-from surfboard.board import Board, axes
+from surfboard.board import Board, keel, samples, window
 from surfboard.infill import Infill, solid
 
 
@@ -32,18 +33,31 @@ def span(part: BaseGeometry, u: float) -> tuple[float, float]:
 
 
 def section(
-    board: Board, z: float, n: int = 400, infill: Infill | None = None
+    board: Board,
+    z: float,
+    n: int = 400,
+    infill: Infill | None = None,
+    device: torch.device | str | None = None,
 ) -> BaseGeometry:
-    """Cross-section at z in (x, y) by marching squares [10]; infill: built board."""
-    x, y, _ = axes(board, n)
-    F = solid(board, infill, pv.RectilinearGrid(x, y, [z]))["F"]
-    return polygon(contour_generator(x, y, F.reshape(len(y), n)).lines(0))
+    """Cross-section at z in (x, y) by marching squares [10], spacing W/n by 4H/n."""
+    x0, y0, x1, y1 = window(board, z)
+    x = samples(x0, x1, board.width / n)
+    y = samples(y0, y1, 4 * board.height / n)
+    F = solid(board, infill, pv.RectilinearGrid(x, y, [z]), device)["F"]
+    return polygon(contour_generator(x, y, F.reshape(len(y), len(x))).lines(0))
 
 
-def profile(board: Board, n: int = 400, infill: Infill | None = None) -> BaseGeometry:
-    """Stringer outline at x = 0 in (z, y) by marching squares [10]."""
-    _, y, z = axes(board, n)
-    F = solid(board, infill, pv.RectilinearGrid([0.0], y, z))["F"]
+def profile(
+    board: Board,
+    n: int = 400,
+    infill: Infill | None = None,
+    device: torch.device | str | None = None,
+) -> BaseGeometry:
+    """Stringer outline at x = 0 in (z, y) by marching squares [10], L/4n by 4H/n."""
+    z0, y0, z1, y1 = keel(board)
+    y = samples(y0, y1, 4 * board.height / n)
+    z = samples(z0, z1, board.length / (4 * n))
+    F = solid(board, infill, pv.RectilinearGrid([0.0], y, z), device)["F"]
     return polygon(contour_generator(z, y, F.reshape(len(z), len(y)).T).lines(0))
 
 

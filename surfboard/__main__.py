@@ -29,6 +29,7 @@ def parse(argv: Sequence[str] | None = None) -> argparse.Namespace:
     p.add_argument("--headless", action="store_true", help="open no windows")
     p.add_argument("--layer", type=float, help="sheet thickness t (mm)")
     p.add_argument("--spacing", type=float, help="STL grid spacing h (mm)")
+    p.add_argument("--device", help="torch device, default cuda when present")
     return p.parse_args(argv)
 
 
@@ -63,8 +64,15 @@ def main(argv: Sequence[str] | None = None) -> None:
         log.info("%s", board)
 
     z = stations(board, design.pitch)
-    ribs = [section(board, zk) for zk in z]
-    spine, ribs = frame(profile(board), ribs, z, design.slot, design.skin, design.web)
+    ribs = [section(board, zk, device=args.device) for zk in z]
+    spine, ribs = frame(
+        profile(board, device=args.device),
+        ribs,
+        z,
+        design.slot,
+        design.skin,
+        design.web,
+    )
     if not args.headless:
         view.assembly(spine, ribs, z).plot()
     cuts = z[list(design.splits)] + design.pitch / 2
@@ -73,7 +81,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     sheets(parts, design, Path(f"{stem}.frame"))
 
     if args.slices:
-        z, layers = stack(board, design.layer, design.infill)
+        z, layers = stack(board, design.layer, design.infill, device=args.device)
         sheets(
             {f"L{i}": p for i, p in enumerate(layers)}, design, Path(f"{stem}.slices")
         )
@@ -81,7 +89,7 @@ def main(argv: Sequence[str] | None = None) -> None:
         outlines.save(f"{stem}.slices.vtp")
         if not args.headless:
             outlines.plot()
-        solid = mesh(board, design.spacing, design.infill)
+        solid = mesh(board, design.spacing, design.infill, args.device)
         solid.scale(1 / milli, inplace=False).save(f"{stem}.stl")
         log.info("wrote %s.slices.vtp and %s.stl (mm)", stem, stem)
 

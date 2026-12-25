@@ -4,6 +4,7 @@ from types import MappingProxyType
 
 import numpy as np
 import pyvista as pv
+import torch
 from scipy.constants import foot, inch
 from shapely import get_parts
 from shapely.geometry.base import BaseGeometry
@@ -26,9 +27,11 @@ RANGES = MappingProxyType(
 )
 
 
-def surface(board: Board, grid: pv.DataSet) -> pv.PolyData:
+def surface(
+    board: Board, grid: pv.DataSet, device: torch.device | str | None = None
+) -> pv.PolyData:
     """Outer surface F = 0 of the board on grid."""
-    return field(board, grid).contour(
+    return field(board, grid, device).contour(
         [0], scalars="F", compute_scalars=False, compute_normals=True
     )
 

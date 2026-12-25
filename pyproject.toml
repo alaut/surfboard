@@ -16,10 +16,11 @@ dependencies = [
     "shapely>=2.2",
     "contourpy>=1.4",
     "ezdxf>=1.4",
+    "torch>=2.7,<2.15",
 ]
 
 [project.optional-dependencies]
-html = ["trame-pyvista>=0.3.8", "nest_asyncio2>=1.7"]
+html = ["trame-pyvista>=0.3.8", "nest_asyncio2>=1.7.4"]
 
 [project.scripts]
 surfboard = "surfboard.__main__:main"

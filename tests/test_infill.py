@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+import torch
 from scipy.constants import milli
 from scipy.integrate import quad
 from shapely import LineString, Point
@@ -61,8 +62,8 @@ def test_spines():
 
 def test_gyroid():
     """Over one period, mean g^2 = 3/4 and max |g| = 3/2, (6) [4]."""
-    s = np.arange(64) / 64
-    g = gyroid(*np.meshgrid(s, s, s, indexing="ij"), lam=1.0)
+    s = torch.arange(64, dtype=torch.float64) / 64
+    g = gyroid(*torch.meshgrid(s, s, s, indexing="ij"), lam=1.0).numpy()
     np.testing.assert_allclose(
         [np.mean(g**2), np.max(np.abs(g))], [0.75, 1.5], rtol=0, atol=1e-12
     )
