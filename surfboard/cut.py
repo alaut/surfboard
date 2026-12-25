@@ -43,12 +43,26 @@ def profile(board: Board, n: int = 400, infill: Infill | None = None) -> BaseGeo
     return polygon(contour_generator(z, y, F.reshape(len(z), len(y)).T).lines(0))
 
 
-def frame(spine, ribs, stations, slot, skin, web):
-    """inset by skin, cross-lap ribs (slot from below) onto the stringer (slot from above), lighten ribs
-    https://en.wikipedia.org/wiki/Lap_joint#Cross_lap"""
+def stations(board: Board, pitch: float) -> NDArray:
+    """Rib positions z at pitch from the tail cut toward the nose, tail cut excluded."""
+    z = np.arange(board.tail_cut - board.length / 2, board.length / 2, pitch)
+    return z[1:]
+
+
+def frame(
+    spine: BaseGeometry,
+    ribs: Sequence[BaseGeometry],
+    stations: Sequence[float],
+    slot: float,
+    skin: float,
+    web: float,
+) -> tuple[BaseGeometry, list[BaseGeometry]]:
+    """Inset by skin, cross-lap ribs onto the stringer, lighten ribs [7].
+
+    Ribs take the slot from below, the stringer from above."""
     spine = spine.buffer(-skin)
     out = []
-    for rib, z in zip(ribs, stations):
+    for rib, z in zip(ribs, stations, strict=True):
         rib = rib.buffer(-skin)
         ym = np.mean(span(rib, 0))
         holes = rib.buffer(-web).difference(box(-web, -1, web, 1))
@@ -57,9 +71,10 @@ def frame(spine, ribs, stations, slot, skin, web):
     return spine, out
 
 
-def split(part, cuts, key=20 * milli):
-    """cut part at first coordinate u = cuts, each with a dovetail key at mid-height
-    https://en.wikipedia.org/wiki/Dovetail_joint"""
+def split(
+    part: BaseGeometry, cuts: Sequence[float], key: float = 20 * milli
+) -> list[BaseGeometry]:
+    """Cut part at first coordinates u = cuts, each with a dovetail key [8]."""
     pieces = []
     for u in cuts:
         v = np.mean(span(part, u))
@@ -74,12 +89,18 @@ def split(part, cuts, key=20 * milli):
         u0, v0, _, v1 = part.bounds
         pieces.append(part.intersection(box(u0, v0, u, v1).union(tail)))
         part = part.difference(pieces[-1])
-    return pieces + [part]
+    return [*pieces, part]
 
 
-def tile(parts: dict, bed, gap=5 * milli):
-    """shelf-pack parts by bounding box onto sheets of size bed, tallest first
-    https://en.wikipedia.org/wiki/Bin_packing_problem"""
+def tile(
+    parts: dict[str, BaseGeometry], bed: tuple[float, float], gap: float = 5 * milli
+) -> list[dict[str, BaseGeometry]]:
+    """Shelf-pack parts tallest first onto sheets of size bed (NFDH) [6]."""
+    for name, p in parts.items():
+        u0, v0, u1, v1 = p.bounds
+        if u1 - u0 + gap > bed[0] or v1 - v0 + gap > bed[1]:
+            size = f"{u1 - u0:.3f} m x {v1 - v0:.3f} m"
+            raise ValueError(f"part {name} ({size}) does not fit the bed {bed} m")
     sheets, u, v, row = [{}], gap, gap, 0
     for name, p in sorted(
         parts.items(), key=lambda kv: kv[1].bounds[1] - kv[1].bounds[3]
@@ -95,8 +116,13 @@ def tile(parts: dict, bed, gap=5 * milli):
     return sheets
 
 
-def dxf(parts: dict, filename, kerf=0.0, label=5 * milli):
-    """write parts in mm: outlines grown by kerf/2 on layer CUT, names on layer ENGRAVE"""
+def dxf(
+    parts: dict[str, BaseGeometry],
+    filename: str,
+    kerf: float = 0.0,
+    label: float = 5 * milli,
+) -> None:
+    """Write parts in mm: outlines grown by kerf/2 on layer CUT, names on ENGRAVE."""
     doc = ezdxf.new(units=ezdxf.units.MM)
     msp = doc.modelspace()
     for name, p in parts.items():

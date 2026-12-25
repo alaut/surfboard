@@ -1,23 +1,24 @@
 import ezdxf
 import numpy as np
+import pytest
 from scipy.constants import inch, milli
 
 from designs.shorty import bed, board, fab, pitch
-from surfboard.cut import dxf, frame, profile, section, span, split, tile
+from surfboard.cut import dxf, frame, profile, section, span, split, stations, tile
 
 
 def test_cross_lap(board=board, pitch=pitch, fab=fab):
     """rib and stringer slots meet, and both parts reach the inset deck and bottom"""
-    stations = np.arange(board.tail_cut - board.length / 2, board.length / 2, pitch)[1:]
-    ribs = [section(board, z) for z in stations]
-    spine, slotted = frame(profile(board), ribs, stations, **fab)
+    z = stations(board, pitch)
+    ribs = [section(board, zk) for zk in z]
+    spine, slotted = frame(profile(board), ribs, z, **fab)
     inset = profile(board).buffer(-fab["skin"])
-    for rib, plain, z in zip(slotted, ribs, stations):
+    for rib, plain, zk in zip(slotted, ribs, z, strict=True):
         rib_bottom, rib_top = span(rib, 0)
-        spine_bottom, spine_top = span(spine, z)
+        spine_bottom, spine_top = span(spine, zk)
         expected = [
             spine_top,
-            span(inset, z)[1],
+            span(inset, zk)[1],
             span(plain.buffer(-fab["skin"]), 0)[0],
         ]
         np.testing.assert_allclose(
@@ -37,12 +38,12 @@ def test_split(board=board, cut=5 * inch, key=20 * milli):
     assert u0.min() >= 0 and v0.min() >= 0 and u1.max() <= bed[0] and v1.max() <= bed[1]
 
 
-def test_dxf(board=board, kerf=0.15 * milli):
+def test_dxf(tmp_path, board=board, kerf=0.15 * milli):
     """outline reads back in mm, grown by the kerf"""
     rib = section(board, 0)
-    dxf({"R": rib}, "test_cut.dxf", kerf)
+    dxf({"R": rib}, tmp_path / "test_cut.dxf", kerf)
     x = np.array(
-        ezdxf.readfile("test_cut.dxf")
+        ezdxf.readfile(tmp_path / "test_cut.dxf")
         .modelspace()
         .query("LWPOLYLINE")[0]
         .get_points("xy")
@@ -50,6 +51,12 @@ def test_dxf(board=board, kerf=0.15 * milli):
     np.testing.assert_allclose(
         np.ptp(x) * milli, rib.bounds[2] - rib.bounds[0] + kerf, rtol=1e-4
     )
+
+
+def test_bed():
+    """A part larger than the bed raises instead of landing off the sheet."""
+    with pytest.raises(ValueError, match="does not fit"):
+        tile({"S": profile(board)}, bed)
 
 
 if __name__ == "__main__":
