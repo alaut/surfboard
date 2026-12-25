@@ -1,35 +1,136 @@
-# implicit surfboard
+# surfboard
+
+The package `surfboard` defines a surfboard as the region $F < 0$ of an implicit level function, adds a hollow interior with spines or a gyroid lattice, and writes laser-cut DXF sheets (a cross-lap frame or stacked slices) and an STL of the built board.
+
+## Model
+
+Coordinates: $x$ across the board, $y$ up, $z$ toward the nose; SI units; symbols in [docs/notation.md](docs/notation.md). Rocker and egg taper act through board-following coordinates
+
+$$
+x' = x\sqrt{1 + e z / L}, \qquad
+y' = y + \tfrac{1}{2}\kappa_z z^2 + \tfrac{1}{2}\kappa_x x^2, \qquad
+\kappa_z = \kappa_h \ (z > 0), \ \kappa_t \ (z \le 0).
+\tag{1}
+$$
+
+The outer shape is a superellipsoid [1] with a center cut $\delta$ and a tail cut $\tau$:
+
+$$
+F = \max\left(
+\left|\frac{x' + \delta \operatorname{sgn} x'}{a}\right|^p
++ \left(\frac{y'}{b}\right)^2
++ \left|\frac{z}{c}\right|^p - 1,\
+\frac{\tau - L/2 - z}{c}
+\right),
+\tag{2}
+$$
+
+$$
+a = \frac{W}{2} + \delta, \qquad
+s = 1 - \left(\frac{\delta}{a}\right)^p, \qquad
+b = \frac{H}{2\sqrt{s}}, \qquad
+c = \frac{L}{2 s^{1/p}},
+\tag{3}
+$$
+
+so that the board measures $L - \tau$ long, $W$ wide at $z = 0$ and $H$ thick at $x = z = 0$; (1) follows the egg curves of [2]. The cavity $F_i$ is (2) with $(L, W, H)$ reduced to $(L - 2w, W - 2w, H - 2w)$, which leaves a wall $w$ at the deck, bottom, rails and ends:
+
+$$
+F_i = F\big|_{L - 2w,\ W - 2w,\ H - 2w}.
+\tag{4}
+$$
+
+The interior holds longitudinal spines of thickness $d$ at $x_k$ with a bore of radius $r$, or a skeletal gyroid [4] of period $\lambda$ and threshold $\ell$:
+
+$$
+G_\text{spines} = \min_k \max\left(|x' - x_k| - \frac{d}{2},\ r - \sqrt{(x' - x_k)^2 + y'^2}\right),
+\tag{5}
+$$
+
+$$
+g = \sin kx' \cos ky' + \sin ky' \cos kz + \sin kz \cos kx', \qquad
+k = \frac{2\pi}{\lambda}, \qquad
+G_\text{gyroid} = \ell - |g|.
+\tag{6}
+$$
+
+Minimum and maximum realize union and intersection [3]; the built board is the region $F_s < 0$ of
+
+$$
+F_s = \max\bigl(F,\ \min(-F_i,\ G)\bigr),
+\tag{7}
+$$
+
+with $G = +\infty$ for an empty shell. The stacked-slice build cuts one sheet of thickness $t$ per mid-plane
+
+$$
+z_j = \tau - \frac{L}{2} + \left(j + \tfrac{1}{2}\right) t, \qquad z_j < \frac{L}{2}.
+\tag{8}
+$$
+
+contourpy traces the sections of (7) at $z_j$; marching cubes [5] on a grid of spacing $h$ gives the STL. The frame cuts ribs at a fixed pitch and a stringer at $x = 0$, joins them by cross laps [7], splits the stringer with dovetail keys [8] and nests all parts by next-fit decreasing height [6].
+
+## Install
+
+Python 3.12 or later:
 
 ```
-Alex Laut
-Apr 13 25
+pip install -e .              # ".[html]" adds the vtk.js page export
+pip install -e . --group dev  # pytest and ruff, pip 25.1 or later
 ```
 
-A surfboard is defined implicitly by `F(x, y, z) < 0`, previewed in 3D with a slider per parameter, and cut as a laser-cut frame: ribs cross-lapped onto a stringer that carries the rocker, skinned afterwards.
-
-![](xy.gif)
-
-3D, rotate and zoom by touch: [shorty](https://alaut.github.io/surfboard/designs/shorty.html) · [longboard](https://alaut.github.io/surfboard/designs/longboard.html)
-
-| folder     | contents                                                                                                                      |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `tools/`   | `board.py` shape, `cut.py` sections, cross-laps, dovetail splits, nesting and DXF, `view.py` sliders, frame view and HTML export, `stl.py` sections of imported meshes |
-| `designs/` | one executable file per board: shape and fabrication parameters                                                               |
-| `tests/`   | dimensions, ellipsoid volume and area, slot mating, DXF round trip                                                            |
-| `legacy/`  | earlier parametric-surface version                                                                                            |
+## Example
 
 ```
-pip install -r requirements.txt
-python -m designs.shorty   # shorty.html, sliders, frame view, shorty.0.dxf
-python -m tests.test_cut
+python -m surfboard shorty                      # slider preview, frame view, frame sheets
+python -m surfboard shorty --headless --slices  # no windows; adds slices and STL
+python -m surfboard --help
 ```
 
-Sheet for the shorty, 44″ × 30″ bed, layers `CUT` and `ENGRAVE`:
+| file | content | unit |
+| --- | --- | --- |
+| `<design>.frame.<i>.dxf` | ribs and stringer, layers `CUT` and `ENGRAVE`, kerf added | mm |
+| `<design>.slices.<i>.dxf` | one section per sheet of thickness $t$ | mm |
+| `<design>.stl` | surface of the built board (7) | mm |
+| `<design>.slices.vtp` | 3D outlines of the stacked sections | m |
+| `<design>.html` | vtk.js page of the outer surface (`--html`) | m |
+
+```python
+from surfboard.slices import mesh, stack
+from surfboard.templates import shorty
+
+z, sections = stack(shorty.board, shorty.layer, shorty.infill)  # shapely polygons, m
+surface = mesh(shorty.board, shorty.spacing, shorty.infill)  # pyvista.PolyData, m
+```
+
+`surfboard.templates` holds the shorty and the longboard; the 3D renders show their outer surfaces: [shorty](https://alaut.github.io/surfboard/designs/shorty.html), [longboard](https://alaut.github.io/surfboard/designs/longboard.html). Frame sheet of the shorty on a 44 in × 30 in bed:
 
 ![](sheet.png)
 
-Earlier stacked-slice layout:
+Sections of the shorty in successive planes, and the stacked-slice layout of the first version:
 
-![alt text](image.png)
+![](xy.gif)
 
-Earlier parametric-surface version: [legacy](legacy/)
+![](image.png)
+
+[legacy/](legacy/) holds the earlier parametric-surface version.
+
+## Test
+
+```
+pytest
+```
+
+CI runs `ruff check`, `ruff format --check` and `pytest -m "not slow and not gpu"`.
+
+## References
+
+1. A. H. Barr, "Superquadrics and angle-preserving transformations," *IEEE Comput. Graph. Appl.*, vol. 1, no. 1, pp. 11-23, 1981.
+2. J. Köller, "Egg curves and ovals," *Mathematische Basteleien*. [Online]. Available: https://www.mathematische-basteleien.de/eggcurves.htm
+3. A. Ricci, "A constructive geometry for computer graphics," *Comput. J.*, vol. 16, no. 2, pp. 157-160, 1973.
+4. A. H. Schoen, "Infinite periodic minimal surfaces without self-intersections," NASA, Washington, DC, USA, Tech. Note D-5541, 1970.
+5. W. E. Lorensen and H. E. Cline, "Marching cubes: A high resolution 3D surface construction algorithm," *Comput. Graph.*, vol. 21, no. 4, pp. 163-169, 1987.
+6. E. G. Coffman, Jr., M. R. Garey, D. S. Johnson, and R. E. Tarjan, "Performance bounds for level-oriented two-dimensional packing algorithms," *SIAM J. Comput.*, vol. 9, no. 4, pp. 808-826, 1980.
+7. "Lap joint," *Wikipedia*. [Online]. Available: https://en.wikipedia.org/wiki/Lap_joint
+8. "Dovetail joint," *Wikipedia*. [Online]. Available: https://en.wikipedia.org/wiki/Dovetail_joint
+9. "Ellipsoid," *Wikipedia*. [Online]. Available: https://en.wikipedia.org/wiki/Ellipsoid

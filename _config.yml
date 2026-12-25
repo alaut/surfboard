@@ -1,3 +1,4 @@
 title: surfboard
-description: implicit surfboard volume, slices to DXF for laser cutting
+description: Implicit surfboard volume with interior infill, cut as a frame or as stacked slices (DXF) and exported as an STL
 theme: minima
+exclude: [surfboard, tests, pyproject.toml]
