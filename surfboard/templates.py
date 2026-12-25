@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from types import MappingProxyType
 
 from scipy.constants import foot, inch, milli
 
@@ -55,4 +56,4 @@ longboard = Design(
     splits=(4, 9),
 )
 
-DESIGNS = {"shorty": shorty, "longboard": longboard}
+DESIGNS = MappingProxyType({"shorty": shorty, "longboard": longboard})

@@ -43,9 +43,9 @@ def inner(board: Board, infill: Infill) -> Board:
     )
 
 
-def gyroid(x: NDArray, y: NDArray, z: NDArray, cell: float) -> NDArray:
-    """Schoen gyroid g of period cell, (6) [4]."""
-    k = 2 * np.pi / cell
+def gyroid(x: NDArray, y: NDArray, z: NDArray, lam: float) -> NDArray:
+    """Schoen gyroid g of period lam, (6) [4]."""
+    k = 2 * np.pi / lam
     sx, sy, sz = np.sin(k * x), np.sin(k * y), np.sin(k * z)
     cx, cy, cz = np.cos(k * x), np.cos(k * y), np.cos(k * z)
     return sx * cy + sy * cz + sz * cx
@@ -59,12 +59,11 @@ def structure(
         return np.full_like(x, np.inf)
     u, v, w = warp(board, x, y, z)
     if infill.kind == "gyroid":
-        return infill.threshold - np.abs(gyroid(u, v, w, infill.cell))
+        ell, lam = infill.threshold, infill.cell
+        return ell - np.abs(gyroid(u, v, w, lam))
+    d, r = infill.spine_width, infill.core_radius
     spines = [
-        np.maximum(
-            np.abs(u - xk) - infill.spine_width / 2,
-            infill.core_radius - np.hypot(u - xk, v),
-        )
+        np.maximum(np.abs(u - xk) - d / 2, r - np.hypot(u - xk, v))
         for xk in infill.spines
     ]
     return np.min(spines, axis=0)
@@ -82,6 +81,7 @@ def composite(
 
 
 def solid(board: Board, infill: Infill | None, probe: pv.DataSet) -> pv.DataSet:
-    """Write F of the built board onto the points of probe as array F."""
-    probe["F"] = composite(board, infill, *probe.points.T)
-    return probe
+    """Copy of probe (shallow) carrying F of the built board as array F."""
+    out = probe.copy(deep=False)
+    out["F"] = composite(board, infill, *probe.points.T)
+    return out

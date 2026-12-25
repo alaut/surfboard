@@ -48,11 +48,11 @@ def warp(
 def level(board: Board, x: NDArray, y: NDArray, z: NDArray) -> NDArray:
     """Level function F of the outer shape, negative inside, (2)-(3) [1], [2]."""
     x, y, z = warp(board, x, y, z)
-    p, cc = board.squareness, board.center_cut
-    dx = x + cc * np.where(x < 0, -1, 1)
-    a = board.width / 2 + cc
-    # x = 0 sits at dx = cc, so b and c stretch to keep height and length
-    s = 1 - (cc / a) ** p
+    p, delta = board.squareness, board.center_cut
+    dx = x + delta * np.where(x < 0, -1, 1)
+    a = board.width / 2 + delta
+    # x = 0 sits at dx = delta, so b and c stretch to keep height and length
+    s = 1 - (delta / a) ** p
     b = board.height / 2 / np.sqrt(s)
     c = board.length / 2 / s ** (1 / p)
     F = np.abs(dx / a) ** p + (y / b) ** 2 + np.abs(z / c) ** p - 1
@@ -60,6 +60,7 @@ def level(board: Board, x: NDArray, y: NDArray, z: NDArray) -> NDArray:
 
 
 def field(board: Board, probe: pv.DataSet) -> pv.DataSet:
-    """Write F of the outer shape onto the points of probe as array F."""
-    probe["F"] = level(board, *probe.points.T)
-    return probe
+    """Copy of probe (shallow) carrying F of the outer shape as array F."""
+    out = probe.copy(deep=False)
+    out["F"] = level(board, *probe.points.T)
+    return out

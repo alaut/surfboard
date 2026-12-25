@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import replace
+from types import MappingProxyType
 
 import numpy as np
 import pyvista as pv
@@ -9,17 +10,19 @@ from shapely.geometry.base import BaseGeometry
 
 from surfboard.board import Board, axes, field
 
-RANGES = dict(
-    length=(5 * foot, 10 * foot),
-    width=(16 * inch, 24 * inch),
-    height=(2 * inch, 3.5 * inch),
-    head_rocker=(-1 / (10 * foot), 0),
-    tail_rocker=(-1 / (10 * foot), 0),
-    side_rocker=(0, 1 / (2 * foot)),
-    squareness=(1.5, 4),
-    eggness=(-0.5, 0.5),
-    center_cut=(0, 8 * inch),
-    tail_cut=(0, 8 * inch),
+RANGES = MappingProxyType(
+    dict(
+        length=(5 * foot, 10 * foot),
+        width=(16 * inch, 24 * inch),
+        height=(2 * inch, 3.5 * inch),
+        head_rocker=(-1 / (10 * foot), 0),
+        tail_rocker=(-1 / (10 * foot), 0),
+        side_rocker=(0, 1 / (2 * foot)),
+        squareness=(1.5, 4),
+        eggness=(-0.5, 0.5),
+        center_cut=(0, 8 * inch),
+        tail_cut=(0, 8 * inch),
+    )
 )
 
 
