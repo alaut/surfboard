@@ -1,3 +1,5 @@
+"""Stacked-slice build (8) and surface mesh; (n), [n] in docs/model.md."""
+
 import numpy as np
 import pyvista as pv
 import torch

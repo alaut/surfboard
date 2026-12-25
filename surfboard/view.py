@@ -1,3 +1,5 @@
+"""PyVista scenes of the board; the caller shows or saves them."""
+
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from types import MappingProxyType

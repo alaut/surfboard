@@ -1,3 +1,5 @@
+"""Designs: board, infill and fabrication parameters in SI units."""
+
 from dataclasses import dataclass, field
 from types import MappingProxyType
 

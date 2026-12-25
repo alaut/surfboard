@@ -1,3 +1,5 @@
+"""Outer shape (1)-(3); (n) and [n] refer to docs/model.md."""
+
 import math
 from dataclasses import dataclass
 from functools import partial

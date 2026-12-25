@@ -1,3 +1,5 @@
+"""Device choice, chunked evaluation and distance scaling (9) in docs/model.md."""
+
 from collections.abc import Callable
 
 import numpy as np

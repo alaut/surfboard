@@ -10,8 +10,9 @@ from scipy.constants import milli
 from shapely.geometry.base import BaseGeometry
 
 from surfboard import view
-from surfboard.cut import dxf, frame, profile, section, split, stations, tile
-from surfboard.slices import mesh, stack
+from surfboard.build import frame_parts, framework, slice_parts
+from surfboard.cut import dxf, tile
+from surfboard.slices import mesh
 from surfboard.templates import DESIGNS, Design
 
 log = logging.getLogger("surfboard")
@@ -63,29 +64,15 @@ def main(argv: Sequence[str] | None = None) -> None:
         board = edited()
         log.info("%s", board)
 
-    z = stations(board, design.pitch)
-    ribs = [section(board, zk, device=args.device) for zk in z]
-    spine, ribs = frame(
-        profile(board, device=args.device),
-        ribs,
-        z,
-        design.slot,
-        design.skin,
-        design.web,
-    )
+    z, spine, ribs = framework(design, board, args.device)
     if not args.headless:
         view.assembly(spine, ribs, z).plot()
-    cuts = z[list(design.splits)] + design.pitch / 2
-    parts = {f"S{i}": p for i, p in enumerate(split(spine, cuts))}
-    parts |= {f"R{i}": r for i, r in enumerate(ribs)}
-    sheets(parts, design, Path(f"{stem}.frame"))
+    sheets(frame_parts(design, z, spine, ribs), design, Path(f"{stem}.frame"))
 
     if args.slices:
-        z, layers = stack(board, design.layer, design.infill, device=args.device)
-        sheets(
-            {f"L{i}": p for i, p in enumerate(layers)}, design, Path(f"{stem}.slices")
-        )
-        outlines = view.stack(layers, z)
+        z, layers = slice_parts(design, board, args.device)
+        sheets(layers, design, Path(f"{stem}.slices"))
+        outlines = view.stack(list(layers.values()), z)
         outlines.save(f"{stem}.slices.vtp")
         if not args.headless:
             outlines.plot()

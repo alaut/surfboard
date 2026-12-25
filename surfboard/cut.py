@@ -1,3 +1,5 @@
+"""Sections, frame joints, nesting and DXF output; [n] in docs/model.md."""
+
 from collections.abc import Sequence
 from functools import reduce
 

@@ -1,3 +1,5 @@
+"""Planar sections of a mesh; [n] refers to docs/model.md."""
+
 import pyvista as pv
 from shapely import get_parts, linestrings, polygonize, union_all
 from shapely.geometry.base import BaseGeometry

@@ -1,3 +1,5 @@
+"""Cavity, interior structure and built board (4)-(7); (n), [n] in docs/model.md."""
+
 import math
 from dataclasses import dataclass, replace
 from functools import partial
