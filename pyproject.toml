@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "surfboard"
+version = "0.2.0"
+description = "Implicit surfboard volume with interior infill, cut as a frame or as stacked slices"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Alex Laut" }]
+dependencies = [
+    "numpy>=2.5",
+    "scipy>=1.18",
+    "pyvista>=0.49",
+    "shapely>=2.2",
+    "contourpy>=1.4",
+    "ezdxf>=1.4",
+]
+
+[project.optional-dependencies]
+html = ["trame-pyvista>=0.3.8", "nest_asyncio2>=1.7"]
+
+[project.urls]
+Homepage = "https://alaut.github.io/surfboard/"
+Repository = "https://github.com/alaut/surfboard"
+
+[dependency-groups]
+dev = ["pytest>=9.2", "ruff>=0.17"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["surfboard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers"]
+markers = [
+    "slow: validation runs outside the fast tier",
+    "gpu: needs CUDA, skipped without it",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+extend-exclude = ["legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "NPY", "PT", "RUF"]
