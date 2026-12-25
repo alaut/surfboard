@@ -1,37 +1,46 @@
+from collections.abc import Sequence
+from functools import reduce
+
 import ezdxf
 import numpy as np
 import pyvista as pv
 from contourpy import contour_generator
+from numpy.typing import NDArray
 from scipy.constants import milli
-from shapely import LineString, Polygon, box, get_parts, union_all
+from shapely import LineString, Polygon, box, get_parts
 from shapely.affinity import translate
+from shapely.geometry.base import BaseGeometry
 
-from surfboard.board import Board, axes, field
-
-
-def polygon(lines):
-    """union of closed contour lines"""
-    return union_all([Polygon(line) for line in lines if len(line) > 3])
+from surfboard.board import Board, axes
+from surfboard.infill import Infill, solid
 
 
-def span(part, u):
-    """lowest and highest v of part along the line at first coordinate u"""
+def polygon(lines: Sequence[NDArray]) -> BaseGeometry:
+    """Region bounded by closed contour lines, nested rings filled even-odd."""
+    rings = [Polygon(line) for line in lines if len(line) > 3]
+    return reduce(lambda a, b: a.symmetric_difference(b), rings, Polygon())
+
+
+def span(part: BaseGeometry, u: float) -> tuple[float, float]:
+    """Lowest and highest v of part on the line at first coordinate u, |v| < 1 m."""
     _, v0, _, v1 = part.intersection(LineString([(u, -1), (u, 1)])).bounds
     return v0, v1
 
 
-def section(board: Board, z, n=400):
-    """rib outline at z, in (x, y)"""
+def section(
+    board: Board, z: float, n: int = 400, infill: Infill | None = None
+) -> BaseGeometry:
+    """Cross-section at z in (x, y); with infill, of the built board."""
     x, y, _ = axes(board, n)
-    F = field(board, pv.RectilinearGrid(x, y, [z]))["F"].reshape(len(y), n)
-    return polygon(contour_generator(x, y, F).lines(0))
+    F = solid(board, infill, pv.RectilinearGrid(x, y, [z]))["F"]
+    return polygon(contour_generator(x, y, F.reshape(len(y), n)).lines(0))
 
 
-def profile(board: Board, n=400):
-    """stringer outline at x = 0, in (z, y)"""
+def profile(board: Board, n: int = 400, infill: Infill | None = None) -> BaseGeometry:
+    """Stringer outline at x = 0 in (z, y); with infill, of the built board."""
     _, y, z = axes(board, n)
-    F = field(board, pv.RectilinearGrid([0.0], y, z))["F"].reshape(len(z), len(y)).T
-    return polygon(contour_generator(z, y, F).lines(0))
+    F = solid(board, infill, pv.RectilinearGrid([0.0], y, z))["F"]
+    return polygon(contour_generator(z, y, F.reshape(len(z), len(y)).T).lines(0))
 
 
 def frame(spine, ribs, stations, slot, skin, web):
