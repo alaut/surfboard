@@ -81,3 +81,8 @@ def show(spine: BaseGeometry, ribs: Sequence, stations: Sequence) -> None:
     plotter = pv.Plotter()
     plotter.add_mesh(pv.merge([embed(spine), *parts]))
     plotter.show()
+
+
+def stack(parts: Sequence[BaseGeometry], stations: Sequence[float]) -> pv.PolyData:
+    """3D outlines of stacked sections, each at its z."""
+    return pv.merge([embed(p, z) for p, z in zip(parts, stations, strict=True)])
