@@ -5,12 +5,16 @@ on:
     branches: [master]
   pull_request:
 
+env:
+  TORCH: torch>=2.7,<2.15
+  TORCH_INDEX: https://download.pytorch.org/whl/cpu
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip ruff
@@ -23,11 +27,38 @@ jobs:
       matrix:
         python-version: ["3.12", "3.15"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - run: sudo apt-get update && sudo apt-get install -y libgl1 libegl1 libxrender1
+      - uses: pyvista/setup-headless-display-action@v5
       - run: python -m pip install --upgrade pip
-      - run: python -m pip install -e . --group dev
+      - run: python -m pip install "$TORCH" --index-url "$TORCH_INDEX"
+      - run: python -m pip install -e ".[html]" --group dev
       - run: pytest -m "not slow and not gpu"
+
+  docs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment: ${{ github.event_name == 'push' && 'github-pages' || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: pyvista/setup-headless-display-action@v5
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install "$TORCH" --index-url "$TORCH_INDEX"
+      - run: python -m pip install -e . --group docs
+      - run: mkdocs build --strict
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+      - if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - if: github.event_name == 'push'
+        uses: actions/deploy-pages@v5

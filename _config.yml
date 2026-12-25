@@ -1,4 +1,0 @@
-title: surfboard
-description: Implicit surfboard volume with interior infill, cut as a frame or as stacked slices (DXF) and exported as an STL
-theme: minima
-exclude: [surfboard, tests, pyproject.toml]

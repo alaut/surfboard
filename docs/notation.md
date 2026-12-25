@@ -1,6 +1,6 @@
 # Notation
 
-Coordinates: $x$ across the board, $y$ up, $z$ toward the nose, origin at the centre of the undeformed board. Equation numbers refer to the README.
+Coordinates: $x$ across the board, $y$ up, $z$ toward the nose, origin at the centre of the undeformed board. Equation numbers refer to [Model](model.md) and the README.
 
 | symbol | code | meaning | unit |
 | --- | --- | --- | --- |

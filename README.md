@@ -4,7 +4,7 @@ The package `surfboard` defines a surfboard as the region $F < 0$ of an implicit
 
 ## Model
 
-Coordinates: $x$ across the board, $y$ up, $z$ toward the nose; SI units; symbols in [docs/notation.md](docs/notation.md). Rocker and egg taper act through board-following coordinates
+Coordinates: $x$ across the board, $y$ up, $z$ toward the nose; SI units; symbols in [docs/notation.md](docs/notation.md), derivations in [docs/model.md](docs/model.md). Rocker and egg taper act through board-following coordinates
 
 $$
 x' = x\sqrt{1 + e z / L}, \qquad
@@ -33,14 +33,14 @@ c = \frac{L}{2 s^{1/p}},
 \tag{3}
 $$
 
-so that the board measures $L - \tau$ long, $W$ wide at $z = 0$ and $H$ thick at $x = z = 0$; (1) follows the egg curves of [2]. The cavity $F_i$ is (2) with $(L, W, H)$ reduced to $(L - 2w, W - 2w, H - 2w)$, which leaves a wall $w$ at the deck, bottom, rails and ends:
+where (3) makes the board $L - \tau$ long, $W$ wide at $z = 0$ and $H$ thick at $x = z = 0$; (1) follows the egg curves of [2]. The cavity $F_i$ is (2) with $(L, W, H)$ reduced to $(L - 2w, W - 2w, H - 2w)$; (4) leaves a wall $w$ at the deck, bottom, rails and ends on the axes:
 
 $$
 F_i = F\big|_{L - 2w,\ W - 2w,\ H - 2w}.
 \tag{4}
 $$
 
-The interior holds longitudinal spines of thickness $d$ at $x_k$ with a bore of radius $r$, or a skeletal gyroid [4] of period $\lambda$ and threshold $\ell$:
+The interior holds longitudinal spines (5) of thickness $d$ at $x_k$ with a bore of radius $r$, or a skeletal gyroid [4] (6) of period $\lambda$ and threshold $\ell$:
 
 $$
 G_\text{spines} = \min_k \max\left(|x' - x_k| - \frac{d}{2},\ r - \sqrt{(x' - x_k)^2 + y'^2}\right),
@@ -57,25 +57,25 @@ $$
 Minimum and maximum realize union and intersection [3]; the built board is the region $F_s < 0$ of
 
 $$
-F_s = \max\bigl(F,\ \min(-F_i,\ G)\bigr),
+F_s = \max\bigl(\hat F,\ \min(-\hat F_i,\ \hat G)\bigr),
 \tag{7}
 $$
 
-with $G = +\infty$ for an empty shell. The stacked-slice build cuts one sheet of thickness $t$ per mid-plane
+with the hat of (9) below and $\hat G = +\infty$ for an empty shell. The stacked-slice build cuts one sheet of thickness $t$ per mid-plane (8):
 
 $$
 z_j = \tau - \frac{L}{2} + \left(j + \tfrac{1}{2}\right) t, \qquad z_j < \frac{L}{2}.
 \tag{8}
 $$
 
-PyTorch [14] evaluates the level functions on CPU or CUDA. Each term of (7) enters scaled by its gradient, from automatic differentiation, to a first-order distance [13]:
+PyTorch [14] evaluates (1)-(7) on CPU or CUDA. Each term of (7) enters scaled by its gradient, from automatic differentiation, to a first-order distance [13]:
 
 $$
 \hat F = \frac{F}{\lVert \nabla F \rVert}.
 \tag{9}
 $$
 
-The scaling (9) leaves each zero set unchanged and makes the minimum and maximum in (7) combine magnitudes of one scale, which removes the bias of linear interpolation at the cavity wall. contourpy traces the sections of (7) at $z_j$; marching cubes [5] on a grid of spacing $h$ gives the STL. The frame cuts ribs at a fixed pitch and a stringer at $x = 0$, joins them by cross laps [7], splits the stringer with dovetail keys [8] and nests all parts by next-fit decreasing height [6].
+The scaling (9) leaves each zero set unchanged and makes the minimum and maximum in (7) combine magnitudes of one scale, which removes the bias of linear interpolation at the cavity wall. contourpy [10] traces the sections of (7) at the $z_j$ of (8); marching cubes [5] on a grid of spacing $h$ gives the STL. The frame cuts ribs at a fixed pitch and a stringer at $x = 0$, joins them by cross laps [7], splits the stringer with dovetail keys [8] and nests all parts by next-fit decreasing height [6].
 
 ## Install
 
@@ -85,6 +85,7 @@ Python 3.12 or later. PyTorch first; CUDA 12.6 wheels run on Pascal GPUs (sm_61)
 pip install "torch>=2.7,<2.15" --index-url https://download.pytorch.org/whl/cu126
 pip install -e .              # ".[html]" adds the vtk.js page export
 pip install -e . --group dev  # pytest and ruff, pip 25.1 or later
+pip install -e . --group docs # mkdocs-material and mkdocstrings; mkdocs serve
 ```
 
 ## Example
@@ -112,25 +113,19 @@ z, sections = stack(shorty.board, shorty.layer, shorty.infill)  # shapely polygo
 surface = mesh(shorty.board, shorty.spacing, shorty.infill)  # pyvista.PolyData, m
 ```
 
-`surfboard.templates` holds the shorty and the longboard; the 3D renders show their outer surfaces: [shorty](https://alaut.github.io/surfboard/designs/shorty.html), [longboard](https://alaut.github.io/surfboard/designs/longboard.html). Frame sheet of the shorty on a 44 in × 30 in bed:
-
-![](sheet.png)
-
-Sections of the shorty in successive planes, and the stacked-slice layout of the first version:
-
-![](xy.gif)
-
-![](image.png)
+`surfboard.templates` holds the shorty and the longboard. The [documentation](https://alaut.github.io/surfboard/) shows their outer surfaces ([shorty](https://alaut.github.io/surfboard/designs/shorty.html), [longboard](https://alaut.github.io/surfboard/designs/longboard.html)) and the frame and slice sheets of the shorty; the docs build generates them from the current code.
 
 [legacy/](legacy/) holds the earlier parametric-surface version.
 
 ## Test
 
 ```
-pytest
+pytest                       # fast tier; -m slow and -m gpu select the others
+python benchmarks/field.py   # level evaluation per device
+python benchmarks/nesting.py # sheets against rectangle-packer, --group bench
 ```
 
-CI runs `ruff check`, `ruff format --check` and `pytest -m "not slow and not gpu"`.
+CI runs `ruff check`, `ruff format --check`, `pytest -m "not slow and not gpu"` on CPU torch, and builds the documentation; pushes to master deploy it to GitHub Pages.
 
 ## References
 
