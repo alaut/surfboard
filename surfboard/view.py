@@ -1,7 +1,11 @@
+from collections.abc import Sequence
+from dataclasses import replace
+
 import numpy as np
 import pyvista as pv
 from scipy.constants import foot, inch
 from shapely import get_parts
+from shapely.geometry.base import BaseGeometry
 
 from surfboard.board import Board, axes, field
 
@@ -19,19 +23,23 @@ RANGES = dict(
 )
 
 
-def preview(board: Board, n=50):
-    """show the board surface with one slider per parameter; sliders edit board in place"""
-    grid = pv.RectilinearGrid(
-        *axes(Board(**{k: max(r, key=abs) for k, r in RANGES.items()}), n)
+def surface(board: Board, grid: pv.DataSet) -> pv.PolyData:
+    """Outer surface F = 0 of the board on grid."""
+    return field(board, grid).contour(
+        [0], scalars="F", compute_scalars=False, compute_normals=True
     )
-    plotter = pv.Plotter()
 
-    def update(name, value):
-        setattr(board, name, value)
-        surface = field(board, grid).contour(
-            [0], scalars="F", compute_scalars=False, compute_normals=True
-        )
-        plotter.add_mesh(surface, name="board")
+
+def preview(board: Board, n: int = 50) -> Board:
+    """Show the surface with one slider per parameter; return the edited board."""
+    widest = Board(**{k: max(r, key=abs) for k, r in RANGES.items()})
+    grid = pv.RectilinearGrid(*axes(widest, n))
+    plotter = pv.Plotter()
+    state = {"board": board}
+
+    def update(name: str, value: float) -> None:
+        state["board"] = replace(state["board"], **{name: value})
+        plotter.add_mesh(surface(state["board"], grid), name="board")
 
     for i, (name, rng) in enumerate(RANGES.items()):
         v = 0.95 - 0.09 * i
@@ -42,40 +50,34 @@ def preview(board: Board, n=50):
             title=name,
             pointa=(0.02, v),
             pointb=(0.25, v),
-            fmt="%.3g",  # rocker curvatures are ~1e-2 per metre
+            fmt="%.3g",  # rocker curvatures are about 1e-2 per metre
         )
     plotter.show()
-    print(board)
+    return state["board"]
 
 
-def export(board: Board, filename, n=100):
-    """write the board surface as a standalone interactive vtk.js page (touch works on mobile)"""
+def export(board: Board, filename: str, n: int = 100) -> None:
+    """Write the surface as a standalone vtk.js page; needs the extra html."""
     plotter = pv.Plotter()
-    grid = field(board, pv.RectilinearGrid(*axes(board, n)))
-    plotter.add_mesh(
-        grid.contour([0], scalars="F", compute_scalars=False, compute_normals=True)
-    )
+    plotter.add_mesh(surface(board, pv.RectilinearGrid(*axes(board, n))))
     plotter.export_html(filename)
 
 
-def embed(part, z=None):
-    """3D outline of a rib (x, y) placed at z, or of the stringer (z, y) at x = 0 when z is None"""
+def embed(part: BaseGeometry, z: float | None = None) -> pv.PolyData:
+    """3D outline of a section (x, y) at z, or of the stringer (z, y) at x = 0."""
     blocks = []
     for poly in get_parts(part):
         for ring in [poly.exterior, *poly.interiors]:
             u, v = np.asarray(ring.coords).T
-            blocks.append(
-                pv.lines_from_points(
-                    np.c_[0 * u, v, u] if z is None else np.c_[u, v, np.full_like(u, z)]
-                )
-            )
+            w = np.full_like(u, z) if z is not None else None
+            points = np.c_[0 * u, v, u] if z is None else np.c_[u, v, w]
+            blocks.append(pv.lines_from_points(points))
     return pv.merge(blocks)
 
 
-def show(spine, ribs, stations):
-    """show the assembled frame"""
+def show(spine: BaseGeometry, ribs: Sequence, stations: Sequence) -> None:
+    """Show the assembled frame."""
+    parts = [embed(r, z) for r, z in zip(ribs, stations, strict=True)]
     plotter = pv.Plotter()
-    plotter.add_mesh(
-        pv.merge([embed(spine)] + [embed(r, z) for r, z in zip(ribs, stations)])
-    )
+    plotter.add_mesh(pv.merge([embed(spine), *parts]))
     plotter.show()

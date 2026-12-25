@@ -26,7 +26,7 @@ kerf = 0.15 * milli
 
 if __name__ == "__main__":
     export(board, __file__.replace(".py", ".html"))
-    preview(board)
+    print(preview(board))
     stations = np.arange(board.tail_cut - board.length / 2, board.length / 2, pitch)[1:]
     spine, ribs = frame(
         profile(board), [section(board, z) for z in stations], stations, **fab
