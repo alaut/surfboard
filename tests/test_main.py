@@ -9,12 +9,10 @@ from surfboard.templates import shorty
 
 
 def test_main(tmp_path):
-    """Headless run writes frame and slice sheets, one label per part, and the STL."""
+    """A headless run writes frame and slice sheets and an STL in mm, (8)."""
     layer, spacing = 50.8, 8.0
-    main(
-        ["shorty", "--headless", "--slices", "--out", str(tmp_path)]
-        + ["--layer", str(layer), "--spacing", str(spacing)]
-    )
+    sizes = ["--layer", str(layer), "--spacing", str(spacing)]
+    main(["shorty", "--headless", "--slices", "--out", str(tmp_path), *sizes])
     frame = sorted(tmp_path.glob("shorty.frame.*.dxf"))
     slices = sorted(tmp_path.glob("shorty.slices.*.dxf"))
     labels = [

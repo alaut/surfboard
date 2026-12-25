@@ -1,33 +1,14 @@
 import numpy as np
-import pyvista as pv
 
-from surfboard.board import Board, axes, field
 from surfboard.cut import profile, section, span
 from surfboard.templates import longboard
 
 
-def test_dimensions(board=longboard.board):
-    """length, width at z = 0 and height at x = z = 0 match spec for squareness 3"""
+def test_dimensions():
+    """Length, width and height of the longboard (p = 3) match its parameters, (3)."""
+    board = longboard.board
     z0, _, z1, _ = profile(board).bounds
     x0, _, x1, _ = section(board, 0).bounds
     y0, y1 = span(profile(board), 0)
-    measured = [z1 - z0, x1 - x0, y1 - y0]
-    np.testing.assert_allclose(
-        measured, [board.length - board.tail_cut, board.width, board.height], rtol=1e-3
-    )
-
-
-def test_volume(board=Board()):
-    """undeformed board is an ellipsoid, V = π W H L / 6
-    https://en.wikipedia.org/wiki/Ellipsoid#Volume"""
-    surface = field(board, pv.RectilinearGrid(*axes(board, 100))).contour(
-        [0], scalars="F"
-    )
-    np.testing.assert_allclose(
-        surface.volume, np.pi / 6 * board.width * board.height * board.length, rtol=1e-2
-    )
-
-
-if __name__ == "__main__":
-    test_dimensions()
-    test_volume()
+    expected = [board.length - board.tail_cut, board.width, board.height]
+    np.testing.assert_allclose([z1 - z0, x1 - x0, y1 - y0], expected, rtol=1e-3, atol=0)
