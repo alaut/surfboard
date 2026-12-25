@@ -21,12 +21,16 @@ RANGES = dict(
 
 def preview(board: Board, n=50):
     """show the board surface with one slider per parameter; sliders edit board in place"""
-    grid = pv.RectilinearGrid(*axes(Board(**{k: max(r, key=abs) for k, r in RANGES.items()}), n))
+    grid = pv.RectilinearGrid(
+        *axes(Board(**{k: max(r, key=abs) for k, r in RANGES.items()}), n)
+    )
     plotter = pv.Plotter()
 
     def update(name, value):
         setattr(board, name, value)
-        surface = field(board, grid).contour([0], scalars="F", compute_scalars=False, compute_normals=True)
+        surface = field(board, grid).contour(
+            [0], scalars="F", compute_scalars=False, compute_normals=True
+        )
         plotter.add_mesh(surface, name="board")
 
     for i, (name, rng) in enumerate(RANGES.items()):
@@ -48,7 +52,9 @@ def export(board: Board, filename, n=100):
     """write the board surface as a standalone interactive vtk.js page (touch works on mobile)"""
     plotter = pv.Plotter()
     grid = field(board, pv.RectilinearGrid(*axes(board, n)))
-    plotter.add_mesh(grid.contour([0], scalars="F", compute_scalars=False, compute_normals=True))
+    plotter.add_mesh(
+        grid.contour([0], scalars="F", compute_scalars=False, compute_normals=True)
+    )
     plotter.export_html(filename)
 
 
@@ -58,12 +64,18 @@ def embed(part, z=None):
     for poly in get_parts(part):
         for ring in [poly.exterior, *poly.interiors]:
             u, v = np.asarray(ring.coords).T
-            blocks.append(pv.lines_from_points(np.c_[0 * u, v, u] if z is None else np.c_[u, v, np.full_like(u, z)]))
+            blocks.append(
+                pv.lines_from_points(
+                    np.c_[0 * u, v, u] if z is None else np.c_[u, v, np.full_like(u, z)]
+                )
+            )
     return pv.merge(blocks)
 
 
 def show(spine, ribs, stations):
     """show the assembled frame"""
     plotter = pv.Plotter()
-    plotter.add_mesh(pv.merge([embed(spine)] + [embed(r, z) for r, z in zip(ribs, stations)]))
+    plotter.add_mesh(
+        pv.merge([embed(spine)] + [embed(r, z) for r, z in zip(ribs, stations)])
+    )
     plotter.show()

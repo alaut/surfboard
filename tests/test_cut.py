@@ -15,8 +15,14 @@ def test_cross_lap(board=board, pitch=pitch, fab=fab):
     for rib, plain, z in zip(slotted, ribs, stations):
         rib_bottom, rib_top = span(rib, 0)
         spine_bottom, spine_top = span(spine, z)
-        expected = [spine_top, span(inset, z)[1], span(plain.buffer(-fab["skin"]), 0)[0]]
-        np.testing.assert_allclose([rib_bottom, rib_top, spine_bottom], expected, atol=0.5 * milli)
+        expected = [
+            spine_top,
+            span(inset, z)[1],
+            span(plain.buffer(-fab["skin"]), 0)[0],
+        ]
+        np.testing.assert_allclose(
+            [rib_bottom, rib_top, spine_bottom], expected, atol=0.5 * milli
+        )
 
 
 def test_split(board=board, cut=5 * inch, key=20 * milli):
@@ -35,8 +41,15 @@ def test_dxf(board=board, kerf=0.15 * milli):
     """outline reads back in mm, grown by the kerf"""
     rib = section(board, 0)
     dxf({"R": rib}, "test_cut.dxf", kerf)
-    x = np.array(ezdxf.readfile("test_cut.dxf").modelspace().query("LWPOLYLINE")[0].get_points("xy"))[:, 0]
-    np.testing.assert_allclose(np.ptp(x) * milli, rib.bounds[2] - rib.bounds[0] + kerf, rtol=1e-4)
+    x = np.array(
+        ezdxf.readfile("test_cut.dxf")
+        .modelspace()
+        .query("LWPOLYLINE")[0]
+        .get_points("xy")
+    )[:, 0]
+    np.testing.assert_allclose(
+        np.ptp(x) * milli, rib.bounds[2] - rib.bounds[0] + kerf, rtol=1e-4
+    )
 
 
 if __name__ == "__main__":

@@ -54,7 +54,14 @@ def split(part, cuts, key=20 * milli):
     pieces = []
     for u in cuts:
         v = np.mean(span(part, u))
-        tail = Polygon([(u, v - key / 4), (u + key / 2, v - key / 2), (u + key / 2, v + key / 2), (u, v + key / 4)])
+        tail = Polygon(
+            [
+                (u, v - key / 4),
+                (u + key / 2, v - key / 2),
+                (u + key / 2, v + key / 2),
+                (u, v + key / 4),
+            ]
+        )
         u0, v0, _, v1 = part.bounds
         pieces.append(part.intersection(box(u0, v0, u, v1).union(tail)))
         part = part.difference(pieces[-1])
@@ -65,7 +72,9 @@ def tile(parts: dict, bed, gap=5 * milli):
     """shelf-pack parts by bounding box onto sheets of size bed, tallest first
     https://en.wikipedia.org/wiki/Bin_packing_problem"""
     sheets, u, v, row = [{}], gap, gap, 0
-    for name, p in sorted(parts.items(), key=lambda kv: kv[1].bounds[1] - kv[1].bounds[3]):
+    for name, p in sorted(
+        parts.items(), key=lambda kv: kv[1].bounds[1] - kv[1].bounds[3]
+    ):
         u0, v0, u1, v1 = p.bounds
         if u + u1 - u0 > bed[0]:
             u, v, row = gap, v + row + gap, 0
@@ -84,7 +93,11 @@ def dxf(parts: dict, filename, kerf=0.0, label=5 * milli):
     for name, p in parts.items():
         for poly in get_parts(p.buffer(kerf / 2)):
             for ring in [poly.exterior, *poly.interiors]:
-                msp.add_lwpolyline(np.asarray(ring.coords) / milli, close=True, dxfattribs={"layer": "CUT"})
+                msp.add_lwpolyline(
+                    np.asarray(ring.coords) / milli,
+                    close=True,
+                    dxfattribs={"layer": "CUT"},
+                )
         text = msp.add_text(name, height=label / milli, dxfattribs={"layer": "ENGRAVE"})
         text.set_placement(np.asarray(p.representative_point().coords[0]) / milli)
     doc.saveas(filename)

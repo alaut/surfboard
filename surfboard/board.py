@@ -38,12 +38,18 @@ def field(board: Board, probe: pv.DataSet) -> pv.DataSet:
     x, y, z = probe.points.T
     p, cc = board.squareness, board.center_cut
 
-    y = y + 0.5 * z**2 * np.where(z > 0, board.head_rocker, board.tail_rocker) + 0.5 * board.side_rocker * x**2
+    y = (
+        y
+        + 0.5 * z**2 * np.where(z > 0, board.head_rocker, board.tail_rocker)
+        + 0.5 * board.side_rocker * x**2
+    )
     x = x * np.sqrt(1 + board.eggness * z / board.length)
     dx = x + cc * np.where(x < 0, -1, 1)
 
     a = board.width / 2 + cc
-    s = 1 - (cc / a) ** p  # x = 0 sits at dx = cc, so stretch b and c to keep height and length
+    s = (
+        1 - (cc / a) ** p
+    )  # x = 0 sits at dx = cc, so stretch b and c to keep height and length
     b = board.height / 2 / np.sqrt(s)
     c = board.length / 2 / s ** (1 / p)
 
