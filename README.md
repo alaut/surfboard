@@ -115,7 +115,7 @@ surface = mesh(shorty.board, shorty.spacing, shorty.infill)  # pyvista.PolyData,
 
 `surfboard.templates` holds the shorty and the longboard. The [documentation](https://alaut.github.io/surfboard/) shows their outer surfaces ([shorty](https://alaut.github.io/surfboard/designs/shorty.html), [longboard](https://alaut.github.io/surfboard/designs/longboard.html)) and the frame and slice sheets of the shorty; the docs build generates them from the current code.
 
-[legacy/](legacy/) holds the earlier parametric-surface version.
+The earlier parametric-surface version remains in the git history under `legacy/` and in [alaut/surboard](https://github.com/alaut/surboard).
 
 ## Test
 
