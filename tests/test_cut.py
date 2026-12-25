@@ -39,13 +39,13 @@ def test_split():
 
 
 def test_bed():
-    """A part larger than the bed raises instead of landing off the sheet."""
+    """Guard: a part larger than the bed raises instead of landing off the sheet."""
     with pytest.raises(ValueError, match="does not fit"):
         tile({"S": profile(BOARD)}, BED)
 
 
 def test_dxf(tmp_path):
-    """An outline reads back in mm, grown by the kerf."""
+    """Round trip: an outline reads back in mm, grown by the kerf."""
     kerf = shorty.kerf
     rib = section(BOARD, 0)
     dxf({"R": rib}, kerf).saveas(tmp_path / "rib.dxf")

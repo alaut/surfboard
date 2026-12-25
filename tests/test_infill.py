@@ -30,7 +30,7 @@ def test_shell_area():
 
 
 def test_wall_thickness():
-    """Deck, bottom and rails of the mid-plane section are w thick, (4)."""
+    """Construction check of (4): deck, bottom and rails at mid-plane are w thick."""
     shell = Infill(kind=None)
     ring = section(BOARD, 0, infill=shell)
     x0, y0, x1, y1 = ring.bounds

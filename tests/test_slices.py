@@ -18,7 +18,7 @@ def enclosed(surface: pv.PolyData) -> float:
 
 
 def test_layers():
-    """Sheets of thickness t start t/2 past the tail cut and stop at the nose, (8)."""
+    """Construction check of (8): sheets start t/2 past the tail cut, end at nose."""
     board = Board(tail_cut=4 * inch)
     t = 0.5 * inch
     z = layers(board, t)
