@@ -31,6 +31,7 @@ Repository = "https://github.com/alaut/surfboard"
 
 [dependency-groups]
 dev = ["pytest>=9.2", "ruff>=0.17"]
+bench = ["rectangle-packer>=2.3"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["surfboard"]

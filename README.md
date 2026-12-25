@@ -148,3 +148,4 @@ CI runs `ruff check`, `ruff format --check` and `pytest -m "not slow and not gpu
 12. S. Gillies *et al.*, "Shapely." [Online]. Available: https://shapely.readthedocs.io
 13. G. Taubin, "Distance approximations for rasterizing implicit curves," *ACM Trans. Graph.*, vol. 13, no. 1, pp. 3-42, 1994.
 14. A. Paszke *et al.*, "PyTorch: An imperative style, high-performance deep learning library," in *Proc. Adv. Neural Inf. Process. Syst.*, vol. 32, 2019, pp. 8024-8035.
+15. Penlect, "rectangle-packer." [Online]. Available: https://github.com/Penlect/rectangle-packer

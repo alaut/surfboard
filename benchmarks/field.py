@@ -1,4 +1,4 @@
-"""Time the built-board level (7) with (9) per device; python benchmarks/field.py."""
+"""Time the built-board level (7) with (9) on each device."""
 
 import time
 from functools import partial
