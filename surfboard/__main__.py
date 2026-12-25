@@ -42,7 +42,8 @@ def sheets(parts: dict[str, BaseGeometry], design: Design, stem: Path) -> None:
 def main(argv: Sequence[str] | None = None) -> None:
     """Frame DXF always; with --slices, stacked slices, STL (mm) and VTP."""
     args = parse(argv)
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    logging.basicConfig(format="%(message)s")
+    log.setLevel(logging.INFO)
     design = DESIGNS[args.design]
     if args.layer:
         design = replace(design, layer=args.layer * milli)
