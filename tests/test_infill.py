@@ -32,8 +32,9 @@ def test_wall_thickness():
     """Deck, bottom and rails of the mid-plane section are w thick, (4)."""
     shell = Infill(kind=None)
     ring = section(BOARD, 0, infill=shell)
-    deck = ring.intersection(LineString([(0, -1), (0, 1)]))
-    rail = ring.intersection(LineString([(-1, 0), (1, 0)]))
+    x0, y0, x1, y1 = ring.bounds
+    deck = ring.intersection(LineString([(0, y0), (0, y1)]))
+    rail = ring.intersection(LineString([(x0, 0), (x1, 0)]))
     lengths = [g.length for part in (deck, rail) for g in part.geoms]
     np.testing.assert_allclose(lengths, shell.wall, rtol=0, atol=0.3 * milli)
 

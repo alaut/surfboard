@@ -9,7 +9,7 @@ def section(
     origin: tuple[float, float, float],
     uv: tuple[int, int],
 ) -> BaseGeometry:
-    """Cross-section of a closed mesh as a polygon in coordinates uv.
+    """Cross-section of a closed mesh as a polygon in coordinates uv [12].
 
     uv = (0, 1) for normal z, (2, 1) for normal x."""
     cut = mesh.slice(normal=normal, origin=origin)

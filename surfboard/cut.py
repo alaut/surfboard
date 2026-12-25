@@ -16,28 +16,31 @@ from surfboard.infill import Infill, solid
 
 
 def polygon(lines: Sequence[NDArray]) -> BaseGeometry:
-    """Region bounded by closed contour lines, nested rings filled even-odd."""
+    """Region bounded by closed contour lines, nested rings filled even-odd [11].
+
+    reduce replaces shapely.symmetric_difference_all, deprecated in shapely 2.2."""
     rings = [Polygon(line) for line in lines if len(line) > 3]
     return reduce(lambda a, b: a.symmetric_difference(b), rings, Polygon())
 
 
 def span(part: BaseGeometry, u: float) -> tuple[float, float]:
-    """Lowest and highest v of part on the line at first coordinate u, |v| < 1 m."""
-    _, v0, _, v1 = part.intersection(LineString([(u, -1), (u, 1)])).bounds
-    return v0, v1
+    """Lowest and highest v of part on the line at first coordinate u."""
+    _, v0, _, v1 = part.bounds
+    _, lo, _, hi = part.intersection(LineString([(u, v0), (u, v1)])).bounds
+    return lo, hi
 
 
 def section(
     board: Board, z: float, n: int = 400, infill: Infill | None = None
 ) -> BaseGeometry:
-    """Cross-section at z in (x, y); with infill, of the built board."""
+    """Cross-section at z in (x, y) by marching squares [10]; infill: built board."""
     x, y, _ = axes(board, n)
     F = solid(board, infill, pv.RectilinearGrid(x, y, [z]))["F"]
     return polygon(contour_generator(x, y, F.reshape(len(y), n)).lines(0))
 
 
 def profile(board: Board, n: int = 400, infill: Infill | None = None) -> BaseGeometry:
-    """Stringer outline at x = 0 in (z, y); with infill, of the built board."""
+    """Stringer outline at x = 0 in (z, y) by marching squares [10]."""
     _, y, z = axes(board, n)
     F = solid(board, infill, pv.RectilinearGrid([0.0], y, z))["F"]
     return polygon(contour_generator(z, y, F.reshape(len(z), len(y)).T).lines(0))
@@ -64,10 +67,14 @@ def frame(
     out = []
     for rib, z in zip(ribs, stations, strict=True):
         rib = rib.buffer(-skin)
+        _, bottom, _, top = rib.bounds
         ym = np.mean(span(rib, 0))
-        holes = rib.buffer(-web).difference(box(-web, -1, web, 1))
-        out.append(rib.difference(holes).difference(box(-slot / 2, -1, slot / 2, ym)))
-        spine = spine.difference(box(z - slot / 2, ym, z + slot / 2, 1))
+        holes = rib.buffer(-web).difference(box(-web, bottom, web, top))
+        out.append(
+            rib.difference(holes).difference(box(-slot / 2, bottom, slot / 2, ym))
+        )
+        top = spine.bounds[3]
+        spine = spine.difference(box(z - slot / 2, ym, z + slot / 2, top))
     return spine, out
 
 

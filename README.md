@@ -134,3 +134,6 @@ CI runs `ruff check`, `ruff format --check` and `pytest -m "not slow and not gpu
 7. "Lap joint," *Wikipedia*. [Online]. Available: https://en.wikipedia.org/wiki/Lap_joint
 8. "Dovetail joint," *Wikipedia*. [Online]. Available: https://en.wikipedia.org/wiki/Dovetail_joint
 9. "Ellipsoid," *Wikipedia*. [Online]. Available: https://en.wikipedia.org/wiki/Ellipsoid
+10. I. Thomas, "ContourPy." [Online]. Available: https://contourpy.readthedocs.io
+11. J. D. Foley, A. van Dam, S. K. Feiner, and J. F. Hughes, *Computer Graphics: Principles and Practice*, 2nd ed. Reading, MA, USA: Addison-Wesley, 1990.
+12. S. Gillies *et al.*, "Shapely." [Online]. Available: https://shapely.readthedocs.io

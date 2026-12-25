@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 import pyvista as pv
 from numpy.typing import NDArray
-from scipy.constants import inch
+from scipy.constants import inch, milli
 
 from surfboard.board import Board, level, warp
 
@@ -31,7 +31,10 @@ def inner(board: Board, infill: Infill) -> Board:
     """Cavity: the outer shape reduced by 2w in length, width and height, (4)."""
     w = infill.wall
     if not 0 < 2 * w < board.height:
-        raise ValueError(f"wall {w} m needs 0 < 2w < height {board.height} m")
+        H = board.height
+        raise ValueError(
+            f"wall {w / milli:.1f} mm needs 0 < 2w < H = {H / milli:.1f} mm"
+        )
     return replace(
         board,
         length=board.length - 2 * w,
