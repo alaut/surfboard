@@ -1,12 +1,12 @@
 import numpy as np
 import pyvista as pv
 
-from designs.longboard import board as longboard
 from surfboard.board import Board, axes, field
 from surfboard.cut import profile, section, span
+from surfboard.templates import longboard
 
 
-def test_dimensions(board=longboard):
+def test_dimensions(board=longboard.board):
     """length, width at z = 0 and height at x = z = 0 match spec for squareness 3"""
     z0, _, z1, _ = profile(board).bounds
     x0, _, x1, _ = section(board, 0).bounds

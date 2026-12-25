@@ -3,8 +3,11 @@ import numpy as np
 import pytest
 from scipy.constants import inch, milli
 
-from designs.shorty import bed, board, fab, pitch
 from surfboard.cut import dxf, frame, profile, section, span, split, stations, tile
+from surfboard.templates import shorty
+
+board, bed, pitch = shorty.board, shorty.bed, shorty.pitch
+fab = dict(slot=shorty.slot, skin=shorty.skin, web=shorty.web)
 
 
 def test_cross_lap(board=board, pitch=pitch, fab=fab):

@@ -21,6 +21,9 @@ dependencies = [
 [project.optional-dependencies]
 html = ["trame-pyvista>=0.3.8", "nest_asyncio2>=1.7"]
 
+[project.scripts]
+surfboard = "surfboard.__main__:main"
+
 [project.urls]
 Homepage = "https://alaut.github.io/surfboard/"
 Repository = "https://github.com/alaut/surfboard"
