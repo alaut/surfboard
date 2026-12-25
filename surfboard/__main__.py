@@ -35,7 +35,7 @@ def parse(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def sheets(parts: dict[str, BaseGeometry], design: Design, stem: Path) -> None:
     """Nest parts onto beds and write one DXF per sheet."""
     for i, sheet in enumerate(tile(parts, design.bed)):
-        dxf(sheet, f"{stem}.{i}.dxf", design.kerf)
+        dxf(sheet, design.kerf).saveas(f"{stem}.{i}.dxf")
         log.info("wrote %s.%d.dxf (%d parts)", stem, i, len(sheet))
 
 
@@ -54,17 +54,19 @@ def main(argv: Sequence[str] | None = None) -> None:
     board = design.board
 
     if args.html:
-        view.export(board, f"{stem}.html")
+        view.scene(board).trame.export_html(f"{stem}.html")
         log.info("wrote %s.html", stem)
     if not args.headless:
-        board = view.preview(board)
+        plotter, edited = view.sliders(board)
+        plotter.show()
+        board = edited()
         log.info("%s", board)
 
     z = stations(board, design.pitch)
     ribs = [section(board, zk) for zk in z]
     spine, ribs = frame(profile(board), ribs, z, design.slot, design.skin, design.web)
     if not args.headless:
-        view.show(spine, ribs, z)
+        view.assembly(spine, ribs, z).plot()
     cuts = z[list(design.splits)] + design.pitch / 2
     parts = {f"S{i}": p for i, p in enumerate(split(spine, cuts))}
     parts |= {f"R{i}": r for i, r in enumerate(ribs)}

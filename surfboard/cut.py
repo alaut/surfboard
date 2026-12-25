@@ -5,6 +5,7 @@ import ezdxf
 import numpy as np
 import pyvista as pv
 from contourpy import contour_generator
+from ezdxf.document import Drawing
 from numpy.typing import NDArray
 from scipy.constants import milli
 from shapely import LineString, Polygon, box, get_parts
@@ -124,12 +125,9 @@ def tile(
 
 
 def dxf(
-    parts: dict[str, BaseGeometry],
-    filename: str,
-    kerf: float = 0.0,
-    label: float = 5 * milli,
-) -> None:
-    """Write parts in mm: outlines grown by kerf/2 on layer CUT, names on ENGRAVE."""
+    parts: dict[str, BaseGeometry], kerf: float = 0.0, label: float = 5 * milli
+) -> Drawing:
+    """Drawing in mm: outlines grown by kerf/2 on layer CUT, names on ENGRAVE."""
     doc = ezdxf.new(units=ezdxf.units.MM)
     msp = doc.modelspace()
     for name, p in parts.items():
@@ -142,4 +140,4 @@ def dxf(
                 )
         text = msp.add_text(name, height=label / milli, dxfattribs={"layer": "ENGRAVE"})
         text.set_placement(np.asarray(p.representative_point().coords[0]) / milli)
-    doc.saveas(filename)
+    return doc

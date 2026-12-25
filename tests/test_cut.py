@@ -48,7 +48,7 @@ def test_dxf(tmp_path):
     """An outline reads back in mm, grown by the kerf."""
     kerf = shorty.kerf
     rib = section(BOARD, 0)
-    dxf({"R": rib}, tmp_path / "rib.dxf", kerf)
+    dxf({"R": rib}, kerf).saveas(tmp_path / "rib.dxf")
     msp = ezdxf.readfile(tmp_path / "rib.dxf").modelspace()
     x = np.array(msp.query("LWPOLYLINE")[0].get_points("xy"))[:, 0]
     width = rib.bounds[2] - rib.bounds[0] + kerf

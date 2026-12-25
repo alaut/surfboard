@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from types import MappingProxyType
 
@@ -33,8 +33,8 @@ def surface(board: Board, grid: pv.DataSet) -> pv.PolyData:
     )
 
 
-def preview(board: Board, n: int = 50) -> Board:
-    """Show the surface with one slider per parameter; return the edited board."""
+def sliders(board: Board, n: int = 50) -> tuple[pv.Plotter, Callable[[], Board]]:
+    """Plotter with one slider per parameter, and a getter for the edited board."""
     widest = Board(**{k: max(r, key=abs) for k, r in RANGES.items()})
     grid = pv.RectilinearGrid(*axes(widest, n))
     plotter = pv.Plotter()
@@ -55,15 +55,14 @@ def preview(board: Board, n: int = 50) -> Board:
             pointb=(0.25, v),
             fmt="%.3g",  # rocker curvatures are about 1e-2 per metre
         )
-    plotter.show()
-    return state["board"]
+    return plotter, lambda: state["board"]
 
 
-def export(board: Board, filename: str, n: int = 100) -> None:
-    """Write the surface as a standalone vtk.js page; needs the extra html."""
-    plotter = pv.Plotter()
+def scene(board: Board, n: int = 100) -> pv.Plotter:
+    """Off-screen plotter of the outer surface, for plotter.trame.export_html."""
+    plotter = pv.Plotter(off_screen=True)
     plotter.add_mesh(surface(board, pv.RectilinearGrid(*axes(board, n))))
-    plotter.export_html(filename)
+    return plotter
 
 
 def embed(part: BaseGeometry, z: float | None = None) -> pv.PolyData:
@@ -78,12 +77,12 @@ def embed(part: BaseGeometry, z: float | None = None) -> pv.PolyData:
     return pv.merge(blocks)
 
 
-def show(spine: BaseGeometry, ribs: Sequence, stations: Sequence) -> None:
-    """Show the assembled frame."""
+def assembly(
+    spine: BaseGeometry, ribs: Sequence[BaseGeometry], stations: Sequence[float]
+) -> pv.PolyData:
+    """3D outlines of the assembled frame."""
     parts = [embed(r, z) for r, z in zip(ribs, stations, strict=True)]
-    plotter = pv.Plotter()
-    plotter.add_mesh(pv.merge([embed(spine), *parts]))
-    plotter.show()
+    return pv.merge([embed(spine), *parts])
 
 
 def stack(parts: Sequence[BaseGeometry], stations: Sequence[float]) -> pv.PolyData:
